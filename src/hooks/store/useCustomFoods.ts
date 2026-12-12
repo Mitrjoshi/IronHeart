@@ -32,7 +32,7 @@ export const useAddCustomFood = () => {
   };
 };
 
-export const useCustomFoods = (): FoodItem[] => {
+export const useCustomFoods = (): (FoodItem & { customAmount: number })[] => {
   const ids = useRowIds("customFoods", store);
 
   const sortedIds = [...ids].sort((a, b) => {
@@ -47,12 +47,16 @@ export const useCustomFoods = (): FoodItem[] => {
     const protein = store.getCell("customFoods", id, "protein_g") as number;
     const fat = store.getCell("customFoods", id, "fat_g") as number;
     const fibre = store.getCell("customFoods", id, "fibre_g") as number;
+    const amount =
+      Number(store.getCell("customFoods", id, "per_amount")) || 100;
+    const factor = amount / 100;
 
-    // derive per-100g fields from what user entered (they enter per-serving)
+    // Existing rows store nutrients per 100 units and the original serving size.
     return {
       food_code: store.getCell("customFoods", id, "food_code") as string,
       food_name: store.getCell("customFoods", id, "food_name") as string,
       primarysource: "Custom",
+      customAmount: amount,
       energy_kcal: kcal,
       energy_kj: Math.round(kcal * 4.184),
       carb_g: carb,
@@ -65,13 +69,12 @@ export const useCustomFoods = (): FoodItem[] => {
         id,
         "servings_unit",
       ) as string,
-      // unit_serving = same as per-100g since user enters per serving directly
-      unit_serving_energy_kcal: kcal,
-      unit_serving_energy_kj: Math.round(kcal * 4.184),
-      unit_serving_carb_g: carb,
-      unit_serving_protein_g: protein,
-      unit_serving_fat_g: fat,
-      unit_serving_fibre_g: fibre,
+      unit_serving_energy_kcal: kcal * factor,
+      unit_serving_energy_kj: Math.round(kcal * factor * 4.184),
+      unit_serving_carb_g: carb * factor,
+      unit_serving_protein_g: protein * factor,
+      unit_serving_fat_g: fat * factor,
+      unit_serving_fibre_g: fibre * factor,
       unit_serving_freesugar_g: 0,
       // zero-fill everything else
       sfa_mg: 0,
@@ -138,10 +141,18 @@ export const useCustomFoods = (): FoodItem[] => {
       unit_serving_vitb9_ug: 0,
       unit_serving_vitc_mg: 0,
       unit_serving_carotenoids_ug: 0,
-    } as FoodItem;
+    };
   });
 };
 
 export const useDeleteCustomFood = () => {
-  return (id: string) => store.delRow("customFoods", id);
+  return (foodCode: string) => {
+    const id = store
+      .getRowIds("customFoods")
+      .find(
+        (rowId) =>
+          store.getCell("customFoods", rowId, "food_code") === foodCode,
+      );
+    if (id) store.delRow("customFoods", id);
+  };
 };

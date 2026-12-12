@@ -9,32 +9,36 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as ReportRouteImport } from './routes/report'
+import { Route as TrainRouteImport } from './routes/train'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as ProgressRouteImport } from './routes/progress'
+import { Route as FoodRouteImport } from './routes/food'
+import { Route as SplatRouteImport } from './routes/$'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ScheduleIndexRouteImport } from './routes/schedule/index'
-import { Route as ProfileIndexRouteImport } from './routes/profile/index'
-import { Route as OnboardingIndexRouteImport } from './routes/onboarding/index'
-import { Route as MeasurementsIndexRouteImport } from './routes/measurements/index'
-import { Route as HistoryIndexRouteImport } from './routes/history/index'
-import { Route as FoodIndexRouteImport } from './routes/food/index'
-import { Route as ScheduleCreateRouteImport } from './routes/schedule/create'
-import { Route as ProfileSettingsRouteImport } from './routes/profile/settings'
-import { Route as MeasurementsGalleryRouteImport } from './routes/measurements/gallery'
-import { Route as HistoryIdRouteImport } from './routes/history/$id'
-import { Route as FoodLoggedRouteImport } from './routes/food/logged'
-import { Route as FoodAddRouteImport } from './routes/food/add'
-import { Route as ScheduleScheduleIdIndexRouteImport } from './routes/schedule/$scheduleId/index'
-import { Route as FoodFoodIdIndexRouteImport } from './routes/food/$foodId/index'
-import { Route as ScheduleScheduleIdSummaryRouteImport } from './routes/schedule/$scheduleId/summary'
-import { Route as ScheduleScheduleIdStartRouteImport } from './routes/schedule/$scheduleId/start'
-import { Route as ScheduleScheduleIdEditRouteImport } from './routes/schedule/$scheduleId/edit'
-import { Route as ScheduleScheduleIdAiRouteImport } from './routes/schedule/$scheduleId/ai'
-import { Route as ScheduleScheduleIdExcerciseIndexRouteImport } from './routes/schedule/$scheduleId/excercise/index'
-import { Route as ScheduleScheduleIdExcerciseExcerciseIdRouteImport } from './routes/schedule/$scheduleId/excercise/$excerciseId'
 
-const ReportRoute = ReportRouteImport.update({
-  id: '/report',
-  path: '/report',
+const TrainRoute = TrainRouteImport.update({
+  id: '/train',
+  path: '/train',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProgressRoute = ProgressRouteImport.update({
+  id: '/progress',
+  path: '/progress',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FoodRoute = FoodRouteImport.update({
+  id: '/food',
+  path: '/food',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SplatRoute = SplatRouteImport.update({
+  id: '/$',
+  path: '/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -42,290 +46,84 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ScheduleIndexRoute = ScheduleIndexRouteImport.update({
-  id: '/schedule/',
-  path: '/schedule/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProfileIndexRoute = ProfileIndexRouteImport.update({
-  id: '/profile/',
-  path: '/profile/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OnboardingIndexRoute = OnboardingIndexRouteImport.update({
-  id: '/onboarding/',
-  path: '/onboarding/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MeasurementsIndexRoute = MeasurementsIndexRouteImport.update({
-  id: '/measurements/',
-  path: '/measurements/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HistoryIndexRoute = HistoryIndexRouteImport.update({
-  id: '/history/',
-  path: '/history/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FoodIndexRoute = FoodIndexRouteImport.update({
-  id: '/food/',
-  path: '/food/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ScheduleCreateRoute = ScheduleCreateRouteImport.update({
-  id: '/schedule/create',
-  path: '/schedule/create',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProfileSettingsRoute = ProfileSettingsRouteImport.update({
-  id: '/profile/settings',
-  path: '/profile/settings',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MeasurementsGalleryRoute = MeasurementsGalleryRouteImport.update({
-  id: '/measurements/gallery',
-  path: '/measurements/gallery',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HistoryIdRoute = HistoryIdRouteImport.update({
-  id: '/history/$id',
-  path: '/history/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FoodLoggedRoute = FoodLoggedRouteImport.update({
-  id: '/food/logged',
-  path: '/food/logged',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FoodAddRoute = FoodAddRouteImport.update({
-  id: '/food/add',
-  path: '/food/add',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ScheduleScheduleIdIndexRoute = ScheduleScheduleIdIndexRouteImport.update({
-  id: '/schedule/$scheduleId/',
-  path: '/schedule/$scheduleId/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FoodFoodIdIndexRoute = FoodFoodIdIndexRouteImport.update({
-  id: '/food/$foodId/',
-  path: '/food/$foodId/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ScheduleScheduleIdSummaryRoute =
-  ScheduleScheduleIdSummaryRouteImport.update({
-    id: '/schedule/$scheduleId/summary',
-    path: '/schedule/$scheduleId/summary',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ScheduleScheduleIdStartRoute = ScheduleScheduleIdStartRouteImport.update({
-  id: '/schedule/$scheduleId/start',
-  path: '/schedule/$scheduleId/start',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ScheduleScheduleIdEditRoute = ScheduleScheduleIdEditRouteImport.update({
-  id: '/schedule/$scheduleId/edit',
-  path: '/schedule/$scheduleId/edit',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ScheduleScheduleIdAiRoute = ScheduleScheduleIdAiRouteImport.update({
-  id: '/schedule/$scheduleId/ai',
-  path: '/schedule/$scheduleId/ai',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ScheduleScheduleIdExcerciseIndexRoute =
-  ScheduleScheduleIdExcerciseIndexRouteImport.update({
-    id: '/schedule/$scheduleId/excercise/',
-    path: '/schedule/$scheduleId/excercise/',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ScheduleScheduleIdExcerciseExcerciseIdRoute =
-  ScheduleScheduleIdExcerciseExcerciseIdRouteImport.update({
-    id: '/schedule/$scheduleId/excercise/$excerciseId',
-    path: '/schedule/$scheduleId/excercise/$excerciseId',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/report': typeof ReportRoute
-  '/food/add': typeof FoodAddRoute
-  '/food/logged': typeof FoodLoggedRoute
-  '/history/$id': typeof HistoryIdRoute
-  '/measurements/gallery': typeof MeasurementsGalleryRoute
-  '/profile/settings': typeof ProfileSettingsRoute
-  '/schedule/create': typeof ScheduleCreateRoute
-  '/food/': typeof FoodIndexRoute
-  '/history/': typeof HistoryIndexRoute
-  '/measurements/': typeof MeasurementsIndexRoute
-  '/onboarding/': typeof OnboardingIndexRoute
-  '/profile/': typeof ProfileIndexRoute
-  '/schedule/': typeof ScheduleIndexRoute
-  '/schedule/$scheduleId/ai': typeof ScheduleScheduleIdAiRoute
-  '/schedule/$scheduleId/edit': typeof ScheduleScheduleIdEditRoute
-  '/schedule/$scheduleId/start': typeof ScheduleScheduleIdStartRoute
-  '/schedule/$scheduleId/summary': typeof ScheduleScheduleIdSummaryRoute
-  '/food/$foodId/': typeof FoodFoodIdIndexRoute
-  '/schedule/$scheduleId/': typeof ScheduleScheduleIdIndexRoute
-  '/schedule/$scheduleId/excercise/$excerciseId': typeof ScheduleScheduleIdExcerciseExcerciseIdRoute
-  '/schedule/$scheduleId/excercise/': typeof ScheduleScheduleIdExcerciseIndexRoute
+  '/$': typeof SplatRoute
+  '/food': typeof FoodRoute
+  '/progress': typeof ProgressRoute
+  '/settings': typeof SettingsRoute
+  '/train': typeof TrainRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/report': typeof ReportRoute
-  '/food/add': typeof FoodAddRoute
-  '/food/logged': typeof FoodLoggedRoute
-  '/history/$id': typeof HistoryIdRoute
-  '/measurements/gallery': typeof MeasurementsGalleryRoute
-  '/profile/settings': typeof ProfileSettingsRoute
-  '/schedule/create': typeof ScheduleCreateRoute
-  '/food': typeof FoodIndexRoute
-  '/history': typeof HistoryIndexRoute
-  '/measurements': typeof MeasurementsIndexRoute
-  '/onboarding': typeof OnboardingIndexRoute
-  '/profile': typeof ProfileIndexRoute
-  '/schedule': typeof ScheduleIndexRoute
-  '/schedule/$scheduleId/ai': typeof ScheduleScheduleIdAiRoute
-  '/schedule/$scheduleId/edit': typeof ScheduleScheduleIdEditRoute
-  '/schedule/$scheduleId/start': typeof ScheduleScheduleIdStartRoute
-  '/schedule/$scheduleId/summary': typeof ScheduleScheduleIdSummaryRoute
-  '/food/$foodId': typeof FoodFoodIdIndexRoute
-  '/schedule/$scheduleId': typeof ScheduleScheduleIdIndexRoute
-  '/schedule/$scheduleId/excercise/$excerciseId': typeof ScheduleScheduleIdExcerciseExcerciseIdRoute
-  '/schedule/$scheduleId/excercise': typeof ScheduleScheduleIdExcerciseIndexRoute
+  '/$': typeof SplatRoute
+  '/food': typeof FoodRoute
+  '/progress': typeof ProgressRoute
+  '/settings': typeof SettingsRoute
+  '/train': typeof TrainRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/report': typeof ReportRoute
-  '/food/add': typeof FoodAddRoute
-  '/food/logged': typeof FoodLoggedRoute
-  '/history/$id': typeof HistoryIdRoute
-  '/measurements/gallery': typeof MeasurementsGalleryRoute
-  '/profile/settings': typeof ProfileSettingsRoute
-  '/schedule/create': typeof ScheduleCreateRoute
-  '/food/': typeof FoodIndexRoute
-  '/history/': typeof HistoryIndexRoute
-  '/measurements/': typeof MeasurementsIndexRoute
-  '/onboarding/': typeof OnboardingIndexRoute
-  '/profile/': typeof ProfileIndexRoute
-  '/schedule/': typeof ScheduleIndexRoute
-  '/schedule/$scheduleId/ai': typeof ScheduleScheduleIdAiRoute
-  '/schedule/$scheduleId/edit': typeof ScheduleScheduleIdEditRoute
-  '/schedule/$scheduleId/start': typeof ScheduleScheduleIdStartRoute
-  '/schedule/$scheduleId/summary': typeof ScheduleScheduleIdSummaryRoute
-  '/food/$foodId/': typeof FoodFoodIdIndexRoute
-  '/schedule/$scheduleId/': typeof ScheduleScheduleIdIndexRoute
-  '/schedule/$scheduleId/excercise/$excerciseId': typeof ScheduleScheduleIdExcerciseExcerciseIdRoute
-  '/schedule/$scheduleId/excercise/': typeof ScheduleScheduleIdExcerciseIndexRoute
+  '/$': typeof SplatRoute
+  '/food': typeof FoodRoute
+  '/progress': typeof ProgressRoute
+  '/settings': typeof SettingsRoute
+  '/train': typeof TrainRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/report'
-    | '/food/add'
-    | '/food/logged'
-    | '/history/$id'
-    | '/measurements/gallery'
-    | '/profile/settings'
-    | '/schedule/create'
-    | '/food/'
-    | '/history/'
-    | '/measurements/'
-    | '/onboarding/'
-    | '/profile/'
-    | '/schedule/'
-    | '/schedule/$scheduleId/ai'
-    | '/schedule/$scheduleId/edit'
-    | '/schedule/$scheduleId/start'
-    | '/schedule/$scheduleId/summary'
-    | '/food/$foodId/'
-    | '/schedule/$scheduleId/'
-    | '/schedule/$scheduleId/excercise/$excerciseId'
-    | '/schedule/$scheduleId/excercise/'
+  fullPaths: '/' | '/$' | '/food' | '/progress' | '/settings' | '/train'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/report'
-    | '/food/add'
-    | '/food/logged'
-    | '/history/$id'
-    | '/measurements/gallery'
-    | '/profile/settings'
-    | '/schedule/create'
-    | '/food'
-    | '/history'
-    | '/measurements'
-    | '/onboarding'
-    | '/profile'
-    | '/schedule'
-    | '/schedule/$scheduleId/ai'
-    | '/schedule/$scheduleId/edit'
-    | '/schedule/$scheduleId/start'
-    | '/schedule/$scheduleId/summary'
-    | '/food/$foodId'
-    | '/schedule/$scheduleId'
-    | '/schedule/$scheduleId/excercise/$excerciseId'
-    | '/schedule/$scheduleId/excercise'
-  id:
-    | '__root__'
-    | '/'
-    | '/report'
-    | '/food/add'
-    | '/food/logged'
-    | '/history/$id'
-    | '/measurements/gallery'
-    | '/profile/settings'
-    | '/schedule/create'
-    | '/food/'
-    | '/history/'
-    | '/measurements/'
-    | '/onboarding/'
-    | '/profile/'
-    | '/schedule/'
-    | '/schedule/$scheduleId/ai'
-    | '/schedule/$scheduleId/edit'
-    | '/schedule/$scheduleId/start'
-    | '/schedule/$scheduleId/summary'
-    | '/food/$foodId/'
-    | '/schedule/$scheduleId/'
-    | '/schedule/$scheduleId/excercise/$excerciseId'
-    | '/schedule/$scheduleId/excercise/'
+  to: '/' | '/$' | '/food' | '/progress' | '/settings' | '/train'
+  id: '__root__' | '/' | '/$' | '/food' | '/progress' | '/settings' | '/train'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ReportRoute: typeof ReportRoute
-  FoodAddRoute: typeof FoodAddRoute
-  FoodLoggedRoute: typeof FoodLoggedRoute
-  HistoryIdRoute: typeof HistoryIdRoute
-  MeasurementsGalleryRoute: typeof MeasurementsGalleryRoute
-  ProfileSettingsRoute: typeof ProfileSettingsRoute
-  ScheduleCreateRoute: typeof ScheduleCreateRoute
-  FoodIndexRoute: typeof FoodIndexRoute
-  HistoryIndexRoute: typeof HistoryIndexRoute
-  MeasurementsIndexRoute: typeof MeasurementsIndexRoute
-  OnboardingIndexRoute: typeof OnboardingIndexRoute
-  ProfileIndexRoute: typeof ProfileIndexRoute
-  ScheduleIndexRoute: typeof ScheduleIndexRoute
-  ScheduleScheduleIdAiRoute: typeof ScheduleScheduleIdAiRoute
-  ScheduleScheduleIdEditRoute: typeof ScheduleScheduleIdEditRoute
-  ScheduleScheduleIdStartRoute: typeof ScheduleScheduleIdStartRoute
-  ScheduleScheduleIdSummaryRoute: typeof ScheduleScheduleIdSummaryRoute
-  FoodFoodIdIndexRoute: typeof FoodFoodIdIndexRoute
-  ScheduleScheduleIdIndexRoute: typeof ScheduleScheduleIdIndexRoute
-  ScheduleScheduleIdExcerciseExcerciseIdRoute: typeof ScheduleScheduleIdExcerciseExcerciseIdRoute
-  ScheduleScheduleIdExcerciseIndexRoute: typeof ScheduleScheduleIdExcerciseIndexRoute
+  SplatRoute: typeof SplatRoute
+  FoodRoute: typeof FoodRoute
+  ProgressRoute: typeof ProgressRoute
+  SettingsRoute: typeof SettingsRoute
+  TrainRoute: typeof TrainRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/report': {
-      id: '/report'
-      path: '/report'
-      fullPath: '/report'
-      preLoaderRoute: typeof ReportRouteImport
+    '/train': {
+      id: '/train'
+      path: '/train'
+      fullPath: '/train'
+      preLoaderRoute: typeof TrainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/progress': {
+      id: '/progress'
+      path: '/progress'
+      fullPath: '/progress'
+      preLoaderRoute: typeof ProgressRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/food': {
+      id: '/food'
+      path: '/food'
+      fullPath: '/food'
+      preLoaderRoute: typeof FoodRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$': {
+      id: '/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof SplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -335,173 +133,16 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/schedule/': {
-      id: '/schedule/'
-      path: '/schedule'
-      fullPath: '/schedule/'
-      preLoaderRoute: typeof ScheduleIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/profile/': {
-      id: '/profile/'
-      path: '/profile'
-      fullPath: '/profile/'
-      preLoaderRoute: typeof ProfileIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/onboarding/': {
-      id: '/onboarding/'
-      path: '/onboarding'
-      fullPath: '/onboarding/'
-      preLoaderRoute: typeof OnboardingIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/measurements/': {
-      id: '/measurements/'
-      path: '/measurements'
-      fullPath: '/measurements/'
-      preLoaderRoute: typeof MeasurementsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/history/': {
-      id: '/history/'
-      path: '/history'
-      fullPath: '/history/'
-      preLoaderRoute: typeof HistoryIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/food/': {
-      id: '/food/'
-      path: '/food'
-      fullPath: '/food/'
-      preLoaderRoute: typeof FoodIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/schedule/create': {
-      id: '/schedule/create'
-      path: '/schedule/create'
-      fullPath: '/schedule/create'
-      preLoaderRoute: typeof ScheduleCreateRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/profile/settings': {
-      id: '/profile/settings'
-      path: '/profile/settings'
-      fullPath: '/profile/settings'
-      preLoaderRoute: typeof ProfileSettingsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/measurements/gallery': {
-      id: '/measurements/gallery'
-      path: '/measurements/gallery'
-      fullPath: '/measurements/gallery'
-      preLoaderRoute: typeof MeasurementsGalleryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/history/$id': {
-      id: '/history/$id'
-      path: '/history/$id'
-      fullPath: '/history/$id'
-      preLoaderRoute: typeof HistoryIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/food/logged': {
-      id: '/food/logged'
-      path: '/food/logged'
-      fullPath: '/food/logged'
-      preLoaderRoute: typeof FoodLoggedRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/food/add': {
-      id: '/food/add'
-      path: '/food/add'
-      fullPath: '/food/add'
-      preLoaderRoute: typeof FoodAddRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/schedule/$scheduleId/': {
-      id: '/schedule/$scheduleId/'
-      path: '/schedule/$scheduleId'
-      fullPath: '/schedule/$scheduleId/'
-      preLoaderRoute: typeof ScheduleScheduleIdIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/food/$foodId/': {
-      id: '/food/$foodId/'
-      path: '/food/$foodId'
-      fullPath: '/food/$foodId/'
-      preLoaderRoute: typeof FoodFoodIdIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/schedule/$scheduleId/summary': {
-      id: '/schedule/$scheduleId/summary'
-      path: '/schedule/$scheduleId/summary'
-      fullPath: '/schedule/$scheduleId/summary'
-      preLoaderRoute: typeof ScheduleScheduleIdSummaryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/schedule/$scheduleId/start': {
-      id: '/schedule/$scheduleId/start'
-      path: '/schedule/$scheduleId/start'
-      fullPath: '/schedule/$scheduleId/start'
-      preLoaderRoute: typeof ScheduleScheduleIdStartRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/schedule/$scheduleId/edit': {
-      id: '/schedule/$scheduleId/edit'
-      path: '/schedule/$scheduleId/edit'
-      fullPath: '/schedule/$scheduleId/edit'
-      preLoaderRoute: typeof ScheduleScheduleIdEditRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/schedule/$scheduleId/ai': {
-      id: '/schedule/$scheduleId/ai'
-      path: '/schedule/$scheduleId/ai'
-      fullPath: '/schedule/$scheduleId/ai'
-      preLoaderRoute: typeof ScheduleScheduleIdAiRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/schedule/$scheduleId/excercise/': {
-      id: '/schedule/$scheduleId/excercise/'
-      path: '/schedule/$scheduleId/excercise'
-      fullPath: '/schedule/$scheduleId/excercise/'
-      preLoaderRoute: typeof ScheduleScheduleIdExcerciseIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/schedule/$scheduleId/excercise/$excerciseId': {
-      id: '/schedule/$scheduleId/excercise/$excerciseId'
-      path: '/schedule/$scheduleId/excercise/$excerciseId'
-      fullPath: '/schedule/$scheduleId/excercise/$excerciseId'
-      preLoaderRoute: typeof ScheduleScheduleIdExcerciseExcerciseIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ReportRoute: ReportRoute,
-  FoodAddRoute: FoodAddRoute,
-  FoodLoggedRoute: FoodLoggedRoute,
-  HistoryIdRoute: HistoryIdRoute,
-  MeasurementsGalleryRoute: MeasurementsGalleryRoute,
-  ProfileSettingsRoute: ProfileSettingsRoute,
-  ScheduleCreateRoute: ScheduleCreateRoute,
-  FoodIndexRoute: FoodIndexRoute,
-  HistoryIndexRoute: HistoryIndexRoute,
-  MeasurementsIndexRoute: MeasurementsIndexRoute,
-  OnboardingIndexRoute: OnboardingIndexRoute,
-  ProfileIndexRoute: ProfileIndexRoute,
-  ScheduleIndexRoute: ScheduleIndexRoute,
-  ScheduleScheduleIdAiRoute: ScheduleScheduleIdAiRoute,
-  ScheduleScheduleIdEditRoute: ScheduleScheduleIdEditRoute,
-  ScheduleScheduleIdStartRoute: ScheduleScheduleIdStartRoute,
-  ScheduleScheduleIdSummaryRoute: ScheduleScheduleIdSummaryRoute,
-  FoodFoodIdIndexRoute: FoodFoodIdIndexRoute,
-  ScheduleScheduleIdIndexRoute: ScheduleScheduleIdIndexRoute,
-  ScheduleScheduleIdExcerciseExcerciseIdRoute:
-    ScheduleScheduleIdExcerciseExcerciseIdRoute,
-  ScheduleScheduleIdExcerciseIndexRoute: ScheduleScheduleIdExcerciseIndexRoute,
+  SplatRoute: SplatRoute,
+  FoodRoute: FoodRoute,
+  ProgressRoute: ProgressRoute,
+  SettingsRoute: SettingsRoute,
+  TrainRoute: TrainRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

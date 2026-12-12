@@ -69,7 +69,7 @@ export const useWeightInsights = (): WeightInsights | null => {
 
   const latest = entries.at(-1)!;
   const earliest = entries[0];
-  const now = Date.now();
+  const now = new Date().getTime();
 
   // 7-day moving average
   const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000;

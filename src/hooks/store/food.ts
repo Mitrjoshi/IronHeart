@@ -1,9 +1,10 @@
 import { store } from "@/store/schema";
 import { useRow, useRowIds } from "tinybase/ui-react";
+import { v4 as uuid } from "uuid";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-type MealName = "breakfast" | "lunch" | "dinner" | "snack";
+export type MealName = "breakfast" | "lunch" | "dinner" | "snack";
 
 interface FoodEntryInput {
   mealId: string;
@@ -17,7 +18,7 @@ interface FoodEntryInput {
   fats: number;
 }
 
-interface FoodEntry extends FoodEntryInput {
+export interface FoodEntry extends FoodEntryInput {
   id: string;
   createdAt: number;
 }
@@ -33,7 +34,7 @@ interface Meal {
 
 export const useAddMeal = () => {
   return (name: MealName): string => {
-    const id = crypto.randomUUID();
+    const id = uuid();
     store.setRow("meals", id, { name, loggedAt: Date.now() });
     return id;
   };
@@ -54,7 +55,7 @@ export const useDeleteMeal = () => {
 
 /** All meals for a given calendar day (timestamp, defaults to today) */
 export const useMealsForDay = (dayTs?: number): Meal[] => {
-  const ts = dayTs ?? Date.now();
+  const ts = dayTs ?? new Date().getTime();
   const start = new Date(ts).setHours(0, 0, 0, 0);
   const end = new Date(ts).setHours(23, 59, 59, 999);
 
@@ -96,7 +97,7 @@ export const useMealsForDay = (dayTs?: number): Meal[] => {
 
 export const useAddFoodEntry = () => {
   return (input: FoodEntryInput) => {
-    store.setRow("foodEntries", crypto.randomUUID(), {
+    store.setRow("foodEntries", uuid(), {
       ...input,
       createdAt: Date.now(),
     });
@@ -167,21 +168,24 @@ export const useDailyTotals = (dayTs?: number): DailyTotals => {
 
 /** Finds today's meal by name, or creates it. Returns the mealId. */
 export const useGetOrCreateMeal = () => {
+  const addMeal = useAddMeal();
   return (name: MealName): string => {
     const start = new Date().setHours(0, 0, 0, 0);
+    const end = new Date(start).setHours(23, 59, 59, 999);
     const mealIds = store.getRowIds("meals");
 
-    const existing = mealIds.find(
-      (id) =>
+    const existing = mealIds.find((id) => {
+      const loggedAt = Number(store.getCell("meals", id, "loggedAt"));
+      return (
         store.getCell("meals", id, "name") === name &&
-        (store.getCell("meals", id, "loggedAt") as number) >= start,
-    );
+        loggedAt >= start &&
+        loggedAt <= end
+      );
+    });
 
     if (existing) return existing;
 
-    const id = crypto.randomUUID();
-    store.setRow("meals", id, { name, loggedAt: Date.now() });
-    return id;
+    return addMeal(name);
   };
 };
 

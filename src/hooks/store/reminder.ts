@@ -2,15 +2,6 @@ import { store } from "@/store/schema";
 import { useMemo } from "react";
 import { useTable } from "tinybase/ui-react";
 
-const startOfToday = (): number => {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d.getTime();
-};
-
-// getDay(): 0 = Sunday, 1 = Monday
-const isMondayNow = (): boolean => new Date().getDay() === 1;
-
 export interface MondayLogReminder {
   isMonday: boolean;
   needsWeight: boolean;
@@ -19,20 +10,23 @@ export interface MondayLogReminder {
   show: boolean;
 }
 
-export const useMondayLogReminder = (): MondayLogReminder => {
+export const useMondayLogReminder = (todayStart: number): MondayLogReminder => {
   const weights = useTable("weights", store);
   const measurements = useTable("measurements", store);
 
   return useMemo(() => {
-    const monday = isMondayNow();
-    const todayStart = startOfToday();
+    const monday = new Date(todayStart).getDay() === 1;
+    const tomorrow = new Date(todayStart);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const isToday = (loggedAt: number) =>
+      loggedAt >= todayStart && loggedAt < tomorrow.getTime();
 
-    const weightLoggedToday = Object.values(weights).some(
-      (row) => (row.loggedAt as number) >= todayStart,
+    const weightLoggedToday = Object.values(weights).some((row) =>
+      isToday(Number(row.loggedAt)),
     );
 
-    const measurementsLoggedToday = Object.values(measurements).some(
-      (row) => (row.loggedAt as number) >= todayStart,
+    const measurementsLoggedToday = Object.values(measurements).some((row) =>
+      isToday(Number(row.loggedAt)),
     );
 
     const needsWeight = monday && !weightLoggedToday;
@@ -44,5 +38,5 @@ export const useMondayLogReminder = (): MondayLogReminder => {
       needsMeasurements,
       show: needsWeight || needsMeasurements,
     };
-  }, [weights, measurements]);
+  }, [todayStart, weights, measurements]);
 };

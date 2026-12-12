@@ -10,6 +10,7 @@ export const useSettings = () => {
     height: (row.height as number) || 0,
     age: (row.age as number) || 0,
     targetWeight: (row.targetWeight as number) || 0,
+    hasProfile: Boolean(row.targetCalories),
   };
 };
 
@@ -23,8 +24,22 @@ export const useUpdateSettings = () => {
       targetWeight: number;
     }>,
   ) => {
-    Object.entries(settings).forEach(([key, value]) => {
-      store.setCell("settings", "user", key, value as string | number);
-    });
+    store.setPartialRow("settings", "user", settings);
   };
 };
+
+export function saveProfileSetup(input: {
+  height: number;
+  age: number;
+  targetWeight: number;
+  targetCalories: number;
+  targetProtein: number;
+  targetCarbs: number;
+  targetFats: number;
+}) {
+  store.setPartialRow("settings", "user", {
+    weightUnit: store.getCell("settings", "user", "weightUnit") || "kg",
+    theme: store.getCell("settings", "user", "theme") || "system",
+    ...input,
+  });
+}

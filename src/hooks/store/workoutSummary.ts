@@ -22,10 +22,7 @@ export interface ExSummary {
   topWeight: number;
   topReps: number;
   bestDuration: number;
-  best1RM: number;
   prevTop: number | null; // type-appropriate top metric from the previous session
-  isPR: boolean;
-  prLabel: string | null;
   isBaseline: boolean;
   hasTarget: boolean;
   hitTarget: boolean;
@@ -33,6 +30,7 @@ export interface ExSummary {
 }
 
 export interface WorkoutSummary {
+  workoutId: string;
   finishedAt: number;
   totalVolume: number;
   totalSets: number;
@@ -41,7 +39,6 @@ export interface WorkoutSummary {
   exerciseCount: number;
   volumeDelta: number | null;
   volumePct: number | null;
-  prCount: number;
   targetsHit: number;
   targetsTotal: number;
   exercises: ExSummary[];
@@ -52,7 +49,6 @@ export interface WorkoutSummary {
 /* ---------- coercion ---------- */
 const num = (v: unknown) => (typeof v === "number" ? v : Number(v) || 0);
 const str = (v: unknown) => (v == null ? "" : String(v));
-const epley = (w: number, r: number) => (w > 0 && r > 0 ? w * (1 + r / 30) : 0);
 
 const EX_TYPES: ExType[] = ["weighted", "bodyweight", "duration"];
 const asExType = (v: unknown): ExType =>
@@ -85,7 +81,10 @@ interface ERow {
   increment: number;
 }
 
-export function useWorkoutSummary(scheduleId: string): WorkoutSummary | null {
+export function useWorkoutSummary(
+  scheduleId: string,
+  workoutId?: string,
+): WorkoutSummary | null {
   const workoutsTable = useTable("workouts", store);
   const workoutSetsTable = useTable("workoutSets", store);
   const exercisesTable = useTable("exercises", store);
@@ -127,44 +126,33 @@ export function useWorkoutSummary(scheduleId: string): WorkoutSummary | null {
       };
     };
 
-    const ts = (w: WRow) => w.finishedAt || w.startedAt;
-
     const mine = allWorkouts
-      .filter((w) => w.scheduleId === scheduleId && ts(w) > 0)
-      .sort((a, b) => ts(b) - ts(a));
+      .filter((w) => w.scheduleId === scheduleId && w.finishedAt > 0)
+      .sort((a, b) => b.finishedAt - a.finishedAt || b.id.localeCompare(a.id));
 
-    const current = mine[0];
+    const index = workoutId ? mine.findIndex((w) => w.id === workoutId) : 0;
+    const current = mine[index];
     if (!current) return null;
-    const previous = mine[1];
-    const curFinish = ts(current);
+    const previous = mine[index + 1];
+    const curFinish = current.finishedAt;
 
     const curSets = allSets.filter((s) => s.workoutId === current.id);
 
-    // best-before, per exerciseId, across every earlier workout (any schedule)
+    // Check whether each exercise had any sets before this session.
     const earlier = new Set(
       allWorkouts
-        .filter((w) => w.id !== current.id && ts(w) < curFinish)
+        .filter(
+          (w) =>
+            w.finishedAt > 0 &&
+            (w.finishedAt < curFinish ||
+              (w.finishedAt === curFinish &&
+                w.id.localeCompare(current.id) < 0)),
+        )
         .map((w) => w.id),
     );
-    const prior: Record<
-      string,
-      { maxWeight: number; max1RM: number; maxReps: number; maxDur: number }
-    > = {};
-    for (const s of allSets) {
-      if (!earlier.has(s.workoutId)) continue;
-      const p =
-        prior[s.exerciseId] ??
-        (prior[s.exerciseId] = {
-          maxWeight: 0,
-          max1RM: 0,
-          maxReps: 0,
-          maxDur: 0,
-        });
-      p.maxWeight = Math.max(p.maxWeight, s.weight);
-      p.max1RM = Math.max(p.max1RM, epley(s.weight, s.reps));
-      p.maxReps = Math.max(p.maxReps, s.reps);
-      p.maxDur = Math.max(p.maxDur, s.duration);
-    }
+    const priorExercises = new Set(
+      allSets.filter((s) => earlier.has(s.workoutId)).map((s) => s.exerciseId),
+    );
 
     // previous-session top metric per exercise (for the "vs last" line)
     const prevTopW: Record<string, number> = {};
@@ -207,49 +195,24 @@ export function useWorkoutSummary(scheduleId: string): WorkoutSummary | null {
         const topWeight = sets.reduce((m, s) => Math.max(m, s.weight), 0);
         const topReps = sets.reduce((m, s) => Math.max(m, s.reps), 0);
         const bestDuration = sets.reduce((m, s) => Math.max(m, s.duration), 0);
-        const best1RM = sets.reduce(
-          (m, s) => Math.max(m, epley(s.weight, s.reps)),
-          0,
-        );
-
-        const p = prior[exId];
-        const isBaseline = !p;
-
-        let isPR = false;
-        let prLabel: string | null = null;
-        let prevTop: number | null = null;
-        if (p) {
-          if (type === "weighted") {
-            if (topWeight > p.maxWeight) {
-              isPR = true;
-              prLabel = "new top weight";
-            } else if (best1RM > p.max1RM + 0.01) {
-              isPR = true;
-              prLabel = "new est. 1RM";
-            }
-            prevTop = previous ? (prevTopW[exId] ?? null) : null;
-          } else if (type === "bodyweight") {
-            if (topReps > p.maxReps) {
-              isPR = true;
-              prLabel = "new rep max";
-            }
-            prevTop = previous ? (prevTopR[exId] ?? null) : null;
-          } else {
-            if (bestDuration > p.maxDur) {
-              isPR = true;
-              prLabel = "new best time";
-            }
-            prevTop = previous ? (prevTopD[exId] ?? null) : null;
-          }
-        }
+        const isBaseline = !priorExercises.has(exId);
+        const prevByType = {
+          weighted: prevTopW,
+          bodyweight: prevTopR,
+          duration: prevTopD,
+        };
+        const prevTop = prevByType[type][exId] ?? null;
 
         const { targetSets, repMin, repMax, increment } = ex;
-        const hasTarget = targetSets > 0 || repMin > 0 || repMax > 0;
+        const hasTarget =
+          (targetSets > 0 || repMin > 0 || repMax > 0) &&
+          (type !== "duration" || sets.some((set) => set.duration > 0));
         const enoughSets = targetSets === 0 || sets.length >= targetSets;
         const repsOk =
-          type === "duration" ||
           repMin === 0 ||
-          sets.every((s) => s.reps >= repMin);
+          sets.every(
+            (s) => (type === "duration" ? s.duration : s.reps) >= repMin,
+          );
         const hitTarget = hasTarget && enoughSets && repsOk;
 
         const clearedTop =
@@ -273,10 +236,7 @@ export function useWorkoutSummary(scheduleId: string): WorkoutSummary | null {
           topWeight,
           topReps,
           bestDuration,
-          best1RM,
           prevTop,
-          isPR,
-          prLabel,
           isBaseline,
           hasTarget,
           hitTarget,
@@ -310,6 +270,7 @@ export function useWorkoutSummary(scheduleId: string): WorkoutSummary | null {
     const withTargets = exSummaries.filter((e) => e.hasTarget);
 
     return {
+      workoutId: current.id,
       finishedAt: curFinish,
       totalVolume,
       totalSets: curSets.length,
@@ -318,7 +279,6 @@ export function useWorkoutSummary(scheduleId: string): WorkoutSummary | null {
       exerciseCount: exSummaries.length,
       volumeDelta,
       volumePct,
-      prCount: exSummaries.filter((e) => e.isPR).length,
       targetsHit: withTargets.filter((e) => e.hitTarget).length,
       targetsTotal: withTargets.length,
       exercises: exSummaries,
@@ -331,5 +291,6 @@ export function useWorkoutSummary(scheduleId: string): WorkoutSummary | null {
     exercisesTable,
     settingsTable,
     scheduleId,
+    workoutId,
   ]);
 }

@@ -1,6 +1,6 @@
 // hooks/store/useWeeklyStats.ts
 import { store } from "@/store/schema";
-import { DAYS } from "@/utils";
+import { DAYS } from "@/lib/weekdays";
 import { useRowIds } from "tinybase/ui-react";
 
 const DAY_TO_JS_INDEX: Record<string, number> = {
@@ -60,7 +60,7 @@ export const useWeeklyStats = () => {
 
     const totalDuration = daySets.reduce(
       (sum, setId) =>
-        sum + (store.getCell("workoutSets", setId, "duration") as number),
+        sum + (Number(store.getCell("workoutSets", setId, "duration")) || 0),
       0,
     );
 
@@ -115,7 +115,7 @@ export const useExerciseProgress = (exerciseId: string) => {
 
       const totalDuration = sets.reduce(
         (sum, setId) =>
-          sum + (store.getCell("workoutSets", setId, "duration") as number),
+          sum + (Number(store.getCell("workoutSets", setId, "duration")) || 0),
         0,
       );
 
@@ -133,8 +133,8 @@ export const useExerciseProgress = (exerciseId: string) => {
         numberOfSets: sets.length,
       };
     })
-    .filter(Boolean)
-    .sort((a, b) => a!.finishedAt - b!.finishedAt);
+    .filter((entry) => entry !== null)
+    .sort((a, b) => a.finishedAt - b.finishedAt);
 };
 
 export const useAllExercisesProgress = () => {
@@ -203,7 +203,7 @@ export const useAllExercisesProgress = () => {
             const totalDuration = sets.reduce(
               (sum, setId) =>
                 sum +
-                (store.getCell("workoutSets", setId, "duration") as number),
+                (Number(store.getCell("workoutSets", setId, "duration")) || 0),
               0,
             );
 
@@ -221,11 +221,11 @@ export const useAllExercisesProgress = () => {
               numberOfSets: sets.length,
             };
           })
-          .filter(Boolean)
-          .sort((a, b) => a!.finishedAt - b!.finishedAt);
+          .filter((entry) => entry !== null)
+          .sort((a, b) => a.finishedAt - b.finishedAt);
 
         const allTimePR = progress.length
-          ? Math.max(...progress.map((p) => p!.maxWeight))
+          ? Math.max(...progress.map((p) => p.maxWeight))
           : 0;
 
         const totalSessions = progress.length;

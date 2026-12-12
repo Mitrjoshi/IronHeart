@@ -1,39 +1,24 @@
-import * as React from "react";
-import { Outlet, createRootRoute } from "@tanstack/react-router";
-import { ThemeProvider } from "@/components/theme-provider";
+import { Link, Outlet, createRootRoute } from "@tanstack/react-router";
 import { Toaster } from "sonner";
+import { AppShell } from "@/components/AppShell";
+import { EmptyState } from "@/components/Interface";
 
 export const Route = createRootRoute({
-  component: RootComponent,
+  component: Root,
+  notFoundComponent: () => (
+    <EmptyState title="Page not found">
+      <Link to="/" className="inline-link">
+        Back to Home
+      </Link>
+    </EmptyState>
+  ),
 });
 
-function RootComponent() {
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", async () => {
-      const reg = await navigator.serviceWorker.register("/sw.js");
-
-      reg.addEventListener("updatefound", () => {
-        const newSW = reg.installing;
-        newSW?.addEventListener("statechange", () => {
-          if (
-            newSW.state === "installed" &&
-            navigator.serviceWorker.controller
-          ) {
-            // New version available — reload to activate
-            window.location.reload();
-          }
-        });
-      });
-    });
-  }
-
+function Root() {
   return (
-    <React.Fragment>
-      <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
-        <Outlet />
-        <Toaster richColors position="top-right" />
-      </ThemeProvider>
-      {/* <TanStackRouterDevtools /> */}
-    </React.Fragment>
+    <AppShell>
+      <Outlet />
+      <Toaster theme="dark" position="top-right" />
+    </AppShell>
   );
 }

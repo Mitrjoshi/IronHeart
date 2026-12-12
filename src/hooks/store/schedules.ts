@@ -1,6 +1,6 @@
 import { store } from "@/store/schema";
-import { DAYS } from "@/utils";
-import { useRow, useRowIds } from "tinybase/ui-react";
+import { DAYS } from "@/lib/weekdays";
+import { useRow, useRowIds, useTable } from "tinybase/ui-react";
 import { v4 as uuid } from "uuid";
 
 // Start of the current week (Sunday 00:00 — DAYS is Sunday-indexed).
@@ -13,10 +13,10 @@ const getWeekStartMs = () => {
 };
 
 export const useAllSchedules = () => {
-  const ids = useRowIds("schedules", store);
-  const exerciseIds = useRowIds("exercises", store);
-  const setIds = useRowIds("sets", store);
-  const workoutIds = useRowIds("workouts", store);
+  const ids = Object.keys(useTable("schedules", store));
+  const exerciseIds = Object.keys(useTable("exercises", store));
+  const setIds = Object.keys(useTable("sets", store));
+  const workoutIds = Object.keys(useTable("workouts", store));
 
   const weekStartMs = getWeekStartMs();
 
@@ -114,6 +114,39 @@ export const useAllSchedules = () => {
       })),
     };
   });
+};
+
+export const useSchedulePlan = (scheduleId?: string) => {
+  const exercises = useTable("exercises", store);
+  const sets = useTable("sets", store);
+  const plannedExercises = new Map(
+    Object.entries(exercises).filter(
+      ([, row]) => scheduleId && row.scheduleId === scheduleId,
+    ),
+  );
+  let totalSets = 0;
+  let totalReps = 0;
+  let totalDuration = 0;
+  const hasTemplate = new Set<string>();
+  for (const set of Object.values(sets)) {
+    const exerciseId = String(set.exerciseId);
+    const exercise = plannedExercises.get(exerciseId);
+    if (!exercise) continue;
+    hasTemplate.add(exerciseId);
+    totalSets++;
+    if (exercise.type === "duration")
+      totalDuration += Number(set.duration) || 0;
+    else totalReps += Number(set.reps) || 0;
+  }
+  for (const [id, exercise] of plannedExercises) {
+    if (!hasTemplate.has(id)) totalSets += Number(exercise.targetSets) || 0;
+  }
+  return {
+    exerciseCount: plannedExercises.size,
+    totalSets,
+    totalReps,
+    totalDuration,
+  };
 };
 
 export const useSchedulesToday = () => {

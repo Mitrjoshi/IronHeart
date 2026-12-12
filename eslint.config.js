@@ -20,4 +20,14 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // File routes are registered and refreshed by the TanStack Router plugin.
+    files: ['src/routes/**/*.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  {
+    // Preserve the imported nutrition catalogue's literal values.
+    files: ['src/constants/foods.ts'],
+    rules: { 'no-loss-of-precision': 'off', 'no-useless-escape': 'off' },
+  },
 ])

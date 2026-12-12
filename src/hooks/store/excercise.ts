@@ -1,9 +1,94 @@
 // hooks/useExercises.ts
 import { v4 as uuid } from "uuid";
-import { useRow, useRowIds } from "tinybase/ui-react";
+import { useRow, useRowIds, useTable } from "tinybase/ui-react";
 import { store } from "@/store/schema";
 
 export type ExerciseType = "weighted" | "duration" | "bodyweight";
+
+function templateSetsFor(id: string, sets = store.getTable("sets")) {
+  return Object.entries(sets)
+    .filter(([, row]) => row.exerciseId === id)
+    .map(([setId, row]) => ({
+      id: setId,
+      reps: Number(row.reps) || 0,
+      weight: Number(row.weight) || 0,
+      duration: Number(row.duration) || 0,
+      order: Number(row.order) || 0,
+    }))
+    .sort((a, b) => a.order - b.order);
+}
+
+function lastExerciseOrder(scheduleId: string) {
+  return Object.values(store.getTable("exercises"))
+    .filter((row) => row.scheduleId === scheduleId)
+    .reduce((max, row) => Math.max(max, Number(row.order) || 0), 0);
+}
+
+export function moveExercise(
+  scheduleId: string,
+  exerciseId: string,
+  offset: -1 | 1,
+) {
+  const order = Object.entries(store.getTable("exercises"))
+    .filter(([, row]) => row.scheduleId === scheduleId)
+    .sort(([, a], [, b]) => (Number(a.order) || 0) - (Number(b.order) || 0))
+    .map(([id]) => id);
+  const from = order.indexOf(exerciseId);
+  const to = from + offset;
+  if (from < 0 || to < 0 || to >= order.length) return;
+  [order[from], order[to]] = [order[to], order[from]];
+  store.transaction(() =>
+    order.forEach((id, index) =>
+      store.setCell("exercises", id, "order", index + 1),
+    ),
+  );
+}
+
+export function addGeneratedRoutine(
+  scheduleId: string,
+  exercises: {
+    id: string;
+    name: string;
+    type: ExerciseType;
+    order: number;
+    targetSets: number;
+    targetRepsMin: number;
+    targetRepsMax: number;
+    incrementKg: number;
+    rpe: number;
+  }[],
+) {
+  const offset = lastExerciseOrder(scheduleId);
+  const createdAt = Date.now();
+  store.transaction(() => {
+    for (const {
+      id,
+      name,
+      type,
+      order,
+      targetSets,
+      targetRepsMin,
+      targetRepsMax,
+      incrementKg,
+      rpe,
+    } of exercises) {
+      if (store.hasRow("exercises", id)) continue;
+      store.setRow("exercises", id, {
+        scheduleId,
+        name,
+        type,
+        order: offset + order,
+        targetSets,
+        targetRepsMin,
+        targetRepsMax,
+        incrementKg,
+        rpe,
+        createdAt,
+        completed: 0,
+      });
+    }
+  });
+}
 
 export const useAddExercise = () => {
   return (
@@ -14,20 +99,23 @@ export const useAddExercise = () => {
   ) => {
     const exerciseId = uuid();
 
-    store.setRow("exercises", exerciseId, {
-      name,
-      scheduleId,
-      type,
-      createdAt: Date.now(),
-    });
-
-    sets.forEach((set, index) => {
-      store.setRow("sets", uuid(), {
-        exerciseId,
-        reps: set.reps ?? 0,
-        weight: set.weight ?? 0,
-        duration: set.duration ?? 0,
-        order: index + 1,
+    const order = lastExerciseOrder(scheduleId) + 1;
+    store.transaction(() => {
+      store.setRow("exercises", exerciseId, {
+        name,
+        scheduleId,
+        type,
+        order,
+        createdAt: Date.now(),
+      });
+      sets.forEach((set, index) => {
+        store.setRow("sets", uuid(), {
+          exerciseId,
+          reps: set.reps ?? 0,
+          weight: set.weight ?? 0,
+          duration: set.duration ?? 0,
+          order: index + 1,
+        });
       });
     });
 
@@ -90,14 +178,14 @@ const getLastWorkoutSets = (
 };
 
 export const useExercisesBySchedule = (scheduleId: string) => {
-  const exerciseIds = useRowIds("exercises", store);
-  const setIds = useRowIds("sets", store);
+  const exerciseRows = useTable("exercises", store);
+  const setRows = useTable("sets", store);
   const workoutIds = useRowIds("workouts", store);
   const workoutSetIds = useRowIds("workoutSets", store);
 
   const lastWorkout = getLastWorkout(scheduleId, workoutIds);
 
-  return exerciseIds
+  return Object.keys(exerciseRows)
     .reduce(
       (acc, id) => {
         const rowScheduleId = store.getCell(
@@ -113,30 +201,20 @@ export const useExercisesBySchedule = (scheduleId: string) => {
             workoutSetIds,
           );
 
-          const templateSets = setIds.filter(
-            (setId) => store.getCell("sets", setId, "exerciseId") === id,
-          );
-
-          const numberOfSets = lastWorkoutSets?.length ?? templateSets.length;
+          const templateSets = templateSetsFor(id, setRows);
+          const targetSets = Number(exerciseRows[id].targetSets) || 0;
+          const numberOfSets =
+            lastWorkoutSets?.length ?? (templateSets.length || targetSets);
 
           const totalReps =
             lastWorkoutSets?.reduce((sum, s) => sum + s.reps, 0) ??
-            templateSets.reduce(
-              (sum, setId) =>
-                sum + (store.getCell("sets", setId, "reps") as number),
-              0,
-            );
+            templateSets.reduce((sum, set) => sum + set.reps, 0);
 
           const maxWeight =
             lastWorkoutSets && lastWorkoutSets.length > 0
               ? Math.max(...lastWorkoutSets.map((s) => s.weight))
               : templateSets.length > 0
-                ? Math.max(
-                    ...templateSets.map(
-                      (setId) =>
-                        store.getCell("sets", setId, "weight") as number,
-                    ),
-                  )
+                ? Math.max(...templateSets.map((set) => set.weight))
                 : 0;
 
           acc.push({
@@ -150,6 +228,10 @@ export const useExercisesBySchedule = (scheduleId: string) => {
             numberOfSets,
             totalReps,
             maxWeight,
+            targetSets,
+            targetRepsMin: Number(exerciseRows[id].targetRepsMin) || 0,
+            targetRepsMax: Number(exerciseRows[id].targetRepsMax) || 0,
+            templateSets,
             lastWorkoutSets,
             lastWorkedOutAt: lastWorkout
               ? (store.getCell("workouts", lastWorkout, "finishedAt") as number)
@@ -168,6 +250,10 @@ export const useExercisesBySchedule = (scheduleId: string) => {
         numberOfSets: number;
         totalReps: number;
         maxWeight: number;
+        targetSets: number;
+        targetRepsMin: number;
+        targetRepsMax: number;
+        templateSets: ReturnType<typeof templateSetsFor>;
         lastWorkoutSets:
           | {
               id: string;
@@ -185,7 +271,7 @@ export const useExercisesBySchedule = (scheduleId: string) => {
 
 export const useExerciseById = (id: string) => {
   const row = useRow("exercises", id, store);
-  const setIds = useRowIds("sets", store);
+  const setRows = useTable("sets", store);
   const workoutIds = useRowIds("workouts", store);
   const workoutSetIds = useRowIds("workoutSets", store);
 
@@ -195,22 +281,10 @@ export const useExerciseById = (id: string) => {
   const lastWorkout = getLastWorkout(scheduleId, workoutIds);
   const lastWorkoutSets = getLastWorkoutSets(id, lastWorkout, workoutSetIds);
 
-  const sets = lastWorkoutSets
-    ? lastWorkoutSets
-    : setIds
-        .filter((setId) => store.getCell("sets", setId, "exerciseId") === id)
-        .sort(
-          (a, b) =>
-            (store.getCell("sets", a, "order") as number) -
-            (store.getCell("sets", b, "order") as number),
-        )
-        .map((setId) => ({
-          id: setId,
-          reps: store.getCell("sets", setId, "reps") as number,
-          weight: store.getCell("sets", setId, "weight") as number,
-          duration: store.getCell("sets", setId, "duration") as number,
-          order: store.getCell("sets", setId, "order") as number,
-        }));
+  const template = templateSetsFor(id, setRows);
+  const sets = template.length
+    ? template
+    : (lastWorkoutSets ?? []).map((set) => ({ ...set, id: undefined }));
 
   return {
     id,
@@ -218,20 +292,23 @@ export const useExerciseById = (id: string) => {
     type: (row.type as ExerciseType) ?? "weighted",
     scheduleId,
     sets,
+    targetSets: Number(row.targetSets) || 0,
   };
 };
 
 export const useDeleteExercise = () => {
   return (id: string) => {
-    store.delRow("exercises", id);
+    store.transaction(() => {
+      templateSetsFor(id).forEach((set) => store.delRow("sets", set.id));
+      store.delRow("exercises", id);
+    });
   };
 };
 
 // ✅ NEW: updates only the exercise meta (name + type), used by the "Done" button
 export const useUpdateExerciseMeta = () => {
   return (id: string, name: string, type: ExerciseType) => {
-    store.setCell("exercises", id, "name", name);
-    store.setCell("exercises", id, "type", type);
+    store.setPartialRow("exercises", id, { name, type });
   };
 };
 
@@ -242,37 +319,22 @@ export const useUpdateExercise = () => {
     type: ExerciseType,
     sets: { id?: string; reps: number; weight: number; duration: number }[],
   ) => {
-    store.setCell("exercises", id, "name", name);
-    store.setCell("exercises", id, "type", type);
-
-    const existingSetIds = store
-      .getRowIds("sets")
-      .filter((setId) => store.getCell("sets", setId, "exerciseId") === id);
-
-    existingSetIds.forEach((setId) => {
-      if (!sets.find((s) => s.id === setId)) {
-        store.delRow("sets", setId);
-      }
-    });
-
-    sets.forEach((set, index) => {
-      if (set.id) {
-        store.setRow("sets", set.id, {
+    store.transaction(() => {
+      store.setPartialRow("exercises", id, { name, type });
+      const existingSets = templateSetsFor(id);
+      const ids = new Set(existingSets.map((set) => set.id));
+      existingSets.forEach((set) => {
+        if (!sets.some(({ id }) => id === set.id)) store.delRow("sets", set.id);
+      });
+      sets.forEach((set, index) => {
+        store.setRow("sets", set.id && ids.has(set.id) ? set.id : uuid(), {
           exerciseId: id,
           reps: set.reps,
           weight: set.weight,
           duration: set.duration,
           order: index + 1,
         });
-      } else {
-        store.setRow("sets", uuid(), {
-          exerciseId: id,
-          reps: set.reps,
-          weight: set.weight,
-          duration: set.duration,
-          order: index + 1,
-        });
-      }
+      });
     });
   };
 };

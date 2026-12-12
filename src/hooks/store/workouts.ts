@@ -1,7 +1,7 @@
 // hooks/store/useWorkout.ts
 import { v4 as uuid } from "uuid";
 import { store } from "@/store/schema";
-import { useRow, useRowIds } from "tinybase/ui-react";
+import { useRow, useRowIds, useTable } from "tinybase/ui-react";
 
 type WorkoutSetEntry = {
   exerciseId: string;
@@ -30,38 +30,40 @@ export const useFinishWorkout = () => {
     durationSeconds: number,
     sets: WorkoutSetEntry[],
   ) => {
-    const startedAt = store.getCell(
-      "workouts",
-      workoutId,
-      "startedAt",
-    ) as number;
+    const workout = store.getRow("workouts", workoutId);
+    if (!workout.scheduleId || Number(workout.finishedAt) > 0) return false;
+    const scheduleId = String(workout.scheduleId);
 
-    store.setRow("workouts", workoutId, {
-      scheduleId: store.getCell("workouts", workoutId, "scheduleId") as string,
-      startedAt,
-      finishedAt: Date.now(),
-      durationSeconds,
-    });
-
-    sets.forEach((set) => {
-      store.setRow("workoutSets", uuid(), {
-        workoutId,
-        exerciseId: set.exerciseId,
-        reps: set.reps,
-        weight: set.weight,
-        duration: set.duration,
-        order: set.order,
+    store.transaction(() => {
+      store.setPartialRow("workouts", workoutId, {
+        finishedAt: Date.now(),
+        durationSeconds,
       });
+      for (const set of sets) {
+        store.setRow("workoutSets", uuid(), {
+          workoutId,
+          exerciseId: set.exerciseId,
+          reps: set.reps,
+          weight: set.weight,
+          order: set.order,
+        });
+      }
+      if (
+        store.getCell("activeSessions", scheduleId, "workoutId") === workoutId
+      ) {
+        store.delRow("activeSessions", scheduleId);
+      }
     });
+    return true;
   };
 };
 
 export const useWorkoutHistory = () => {
-  const workoutIds = useRowIds("workouts", store);
+  const workouts = useTable("workouts", store);
   const workoutSetIds = useRowIds("workoutSets", store);
 
-  return workoutIds
-    .filter((id) => store.getCell("workouts", id, "finishedAt") !== 0)
+  return Object.keys(workouts)
+    .filter((id) => Number(workouts[id].finishedAt) > 0)
     .map((id) => {
       const scheduleId = store.getCell("workouts", id, "scheduleId") as string;
       const scheduleName = store.getCell(
@@ -90,7 +92,7 @@ export const useWorkoutHistory = () => {
 
       const totalDuration = sets.reduce(
         (sum, setId) =>
-          sum + (store.getCell("workoutSets", setId, "duration") as number),
+          sum + (Number(store.getCell("workoutSets", setId, "duration")) || 0),
         0,
       );
 

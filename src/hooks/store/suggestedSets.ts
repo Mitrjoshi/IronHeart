@@ -83,10 +83,10 @@ export const useAllSuggestedSets = (
 
           if (repsHitMax) {
             const increment = set.weight >= 60 ? 5 : 2.5;
-            hint = `↑ Hit rep target — try +${increment}kg`;
+            hint = `↑ Hit rep target. Try +${increment}kg`;
           } else if (sameWeightBothSessions) {
             const increment = set.weight >= 60 ? 5 : 2.5;
-            hint = `↑ Plateau — try +${increment}kg`;
+            hint = `↑ Plateau. Try +${increment}kg`;
           } else if (prevSet && set.weight > prevSet.weight) {
             hint = "Hold weight, try +1 rep";
           } else if (prevSet && set.reps > prevSet.reps) {
