@@ -76,7 +76,7 @@ export function ActivityCalendar({
         Use the arrow keys to move between days. Press Enter for details.
       </p>
       <div className="activity-scroller">
-        <div className="activity-grid" ref={grid}>
+        <div className="activity-grid overflow-auto" ref={grid}>
           {weeks.map(({ date }, index) => (
             <span
               key={date}
