@@ -66,6 +66,8 @@ interface SRow {
   id: string;
   workoutId: string;
   exerciseId: string;
+  exerciseName: string;
+  exerciseType: ExType;
   reps: number;
   weight: number;
   duration: number;
@@ -107,17 +109,19 @@ export function useWorkoutSummary(
       id,
       workoutId: str(s.workoutId),
       exerciseId: str(s.exerciseId),
+      exerciseName: str(s.exerciseName),
+      exerciseType: asExType(s.exerciseType),
       reps: num(s.reps),
       weight: num(s.weight),
-      duration: num(s.duration), // 0 until `duration` is added to the workoutSets schema
+      duration: num(s.duration),
       order: num(s.order),
     }));
 
-    const exerciseById = (exId: string): ERow => {
+    const exerciseById = (exId: string, fallback?: { name?: string; type?: ExType }): ERow => {
       const e = exercisesTable[exId];
       return {
-        name: str(e?.name) || "Exercise",
-        type: asExType(e?.type),
+        name: str(e?.name) || fallback?.name || "Exercise",
+        type: e?.type ? asExType(e.type) : (fallback?.type ?? "weighted"),
         order: num(e?.order),
         targetSets: num(e?.targetSets),
         repMin: num(e?.targetRepsMin),
@@ -178,7 +182,11 @@ export function useWorkoutSummary(
 
     const exSummaries: ExSummary[] = Object.entries(grouped).map(
       ([exId, raw]) => {
-        const ex = exerciseById(exId);
+        const snapshot = raw.find((set) => set.exerciseName || set.exerciseType);
+        const ex = exerciseById(exId, {
+          name: snapshot?.exerciseName,
+          type: snapshot?.exerciseType,
+        });
         const type = ex.type;
         const sets = raw
           .slice()

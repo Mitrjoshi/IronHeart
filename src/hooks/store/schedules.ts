@@ -363,15 +363,7 @@ export const useDeleteSchedule = () => {
             store.getCell("exercises", exerciseId, "scheduleId") === id,
         );
 
-      // workouts belonging to this schedule
-      const workoutIds = store
-        .getRowIds("workouts")
-        .filter(
-          (workoutId) =>
-            store.getCell("workouts", workoutId, "scheduleId") === id,
-        );
-
-      // sets under those exercises
+      // sets under those exercises (plan/template sets)
       store
         .getRowIds("sets")
         .filter((setId) =>
@@ -380,26 +372,6 @@ export const useDeleteSchedule = () => {
           ),
         )
         .forEach((setId) => store.delRow("sets", setId));
-
-      // workoutSets under those workouts or exercises (avoids orphans)
-      store
-        .getRowIds("workoutSets")
-        .filter((workoutSetId) => {
-          const workoutId = store.getCell(
-            "workoutSets",
-            workoutSetId,
-            "workoutId",
-          ) as string;
-          const exerciseId = store.getCell(
-            "workoutSets",
-            workoutSetId,
-            "exerciseId",
-          ) as string;
-          return (
-            workoutIds.includes(workoutId) || exerciseIds.includes(exerciseId)
-          );
-        })
-        .forEach((workoutSetId) => store.delRow("workoutSets", workoutSetId));
 
       // active sessions for this schedule
       store
@@ -410,11 +382,11 @@ export const useDeleteSchedule = () => {
         )
         .forEach((sessionId) => store.delRow("activeSessions", sessionId));
 
-      // the exercises and workouts themselves
+      // remove the plan/template exercises themselves; keep workouts/workoutSets
+      // so completed history remains visible after a routine is deleted.
       exerciseIds.forEach((exerciseId) =>
         store.delRow("exercises", exerciseId),
       );
-      workoutIds.forEach((workoutId) => store.delRow("workouts", workoutId));
 
       // finally, the schedule
       store.delRow("schedules", id);

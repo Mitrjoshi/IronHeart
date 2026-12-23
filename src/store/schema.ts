@@ -36,6 +36,8 @@ store.setTablesSchema({
   },
   workouts: {
     scheduleId: { type: "string" },
+    scheduleName: { type: "string" },
+    scheduleDay: { type: "string" },
     startedAt: { type: "number" },
     finishedAt: { type: "number" },
     durationSeconds: { type: "number" },
@@ -43,8 +45,11 @@ store.setTablesSchema({
   workoutSets: {
     workoutId: { type: "string" },
     exerciseId: { type: "string" },
+    exerciseName: { type: "string" },
+    exerciseType: { type: "string" },
     reps: { type: "number" },
     weight: { type: "number" },
+    duration: { type: "number" },
     order: { type: "number" },
   },
   activeSessions: {
@@ -120,7 +125,59 @@ store.setTablesSchema({
 
 const persister = createLocalPersister(store, "schedule-store");
 
+function backfillWorkoutSnapshots() {
+  store.transaction(() => {
+    for (const workoutId of store.getRowIds("workouts")) {
+      const scheduleId = store.getCell("workouts", workoutId, "scheduleId") as
+        | string
+        | undefined;
+      if (!store.getCell("workouts", workoutId, "scheduleName")) {
+        const scheduleName = scheduleId
+          ? (store.getCell("schedules", scheduleId, "name") as string | undefined)
+          : undefined;
+        if (scheduleName) {
+          store.setCell("workouts", workoutId, "scheduleName", scheduleName);
+        }
+      }
+      if (!store.getCell("workouts", workoutId, "scheduleDay")) {
+        const scheduleDay = scheduleId
+          ? (store.getCell("schedules", scheduleId, "day") as string | undefined)
+          : undefined;
+        if (scheduleDay) {
+          store.setCell("workouts", workoutId, "scheduleDay", scheduleDay);
+        }
+      }
+    }
+
+    for (const setId of store.getRowIds("workoutSets")) {
+      const exerciseId = store.getCell("workoutSets", setId, "exerciseId") as
+        | string
+        | undefined;
+      if (!exerciseId) continue;
+
+      if (!store.getCell("workoutSets", setId, "exerciseName")) {
+        const exerciseName = store.getCell("exercises", exerciseId, "name") as
+          | string
+          | undefined;
+        if (exerciseName) {
+          store.setCell("workoutSets", setId, "exerciseName", exerciseName);
+        }
+      }
+
+      if (!store.getCell("workoutSets", setId, "exerciseType")) {
+        const exerciseType = store.getCell("exercises", exerciseId, "type") as
+          | string
+          | undefined;
+        if (exerciseType) {
+          store.setCell("workoutSets", setId, "exerciseType", exerciseType);
+        }
+      }
+    }
+  });
+}
+
 export const initStore = async () => {
   await persister.startAutoLoad();
+  backfillWorkoutSnapshots();
   await persister.startAutoSave();
 };

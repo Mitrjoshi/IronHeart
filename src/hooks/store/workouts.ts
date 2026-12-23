@@ -14,8 +14,16 @@ type WorkoutSetEntry = {
 export const useStartWorkout = () => {
   return (scheduleId: string) => {
     const workoutId = uuid();
+    const scheduleName =
+      (store.getCell("schedules", scheduleId, "name") as string | undefined) ??
+      "";
+    const scheduleDay =
+      (store.getCell("schedules", scheduleId, "day") as string | undefined) ??
+      "";
     store.setRow("workouts", workoutId, {
       scheduleId,
+      scheduleName,
+      scheduleDay,
       startedAt: Date.now(),
       finishedAt: 0,
       durationSeconds: 0,
@@ -33,18 +41,43 @@ export const useFinishWorkout = () => {
     const workout = store.getRow("workouts", workoutId);
     if (!workout.scheduleId || Number(workout.finishedAt) > 0) return false;
     const scheduleId = String(workout.scheduleId);
+    const scheduleName =
+      (store.getCell("workouts", workoutId, "scheduleName") as
+        | string
+        | undefined) ||
+      (store.getCell("schedules", scheduleId, "name") as string | undefined) ||
+      "";
+    const scheduleDay =
+      (store.getCell("workouts", workoutId, "scheduleDay") as
+        | string
+        | undefined) ||
+      (store.getCell("schedules", scheduleId, "day") as string | undefined) ||
+      "";
 
     store.transaction(() => {
       store.setPartialRow("workouts", workoutId, {
         finishedAt: Date.now(),
         durationSeconds,
+        scheduleName,
+        scheduleDay,
       });
       for (const set of sets) {
+        const exerciseName =
+          (store.getCell("exercises", set.exerciseId, "name") as
+            | string
+            | undefined) ?? "";
+        const exerciseType =
+          (store.getCell("exercises", set.exerciseId, "type") as
+            | string
+            | undefined) ?? "weighted";
         store.setRow("workoutSets", uuid(), {
           workoutId,
           exerciseId: set.exerciseId,
+          exerciseName,
+          exerciseType,
           reps: set.reps,
           weight: set.weight,
+          duration: set.duration,
           order: set.order,
         });
       }
@@ -66,11 +99,10 @@ export const useWorkoutHistory = () => {
     .filter((id) => Number(workouts[id].finishedAt) > 0)
     .map((id) => {
       const scheduleId = store.getCell("workouts", id, "scheduleId") as string;
-      const scheduleName = store.getCell(
-        "schedules",
-        scheduleId,
-        "name",
-      ) as string;
+      const scheduleName =
+        (store.getCell("workouts", id, "scheduleName") as string) ||
+        (store.getCell("schedules", scheduleId, "name") as string) ||
+        "Workout";
 
       const sets = workoutSetIds.filter(
         (setId) => store.getCell("workoutSets", setId, "workoutId") === id,
@@ -78,15 +110,15 @@ export const useWorkoutHistory = () => {
 
       const totalReps = sets.reduce(
         (sum, setId) =>
-          sum + (store.getCell("workoutSets", setId, "reps") as number),
+          sum + ((store.getCell("workoutSets", setId, "reps") as number) || 0),
         0,
       );
 
       const totalVolume = sets.reduce(
         (sum, setId) =>
           sum +
-          (store.getCell("workoutSets", setId, "reps") as number) *
-            (store.getCell("workoutSets", setId, "weight") as number),
+          ((store.getCell("workoutSets", setId, "reps") as number) || 0) *
+            ((store.getCell("workoutSets", setId, "weight") as number) || 0),
         0,
       );
 
@@ -103,11 +135,35 @@ export const useWorkoutHistory = () => {
               store.getCell("workoutSets", setId, "exerciseId") as string,
           ),
         ),
-      ].map((exerciseId) => ({
-        id: exerciseId,
-        name: store.getCell("exercises", exerciseId, "name") as string,
-        type: store.getCell("exercises", exerciseId, "type") as string,
-      }));
+      ].map((exerciseId) => {
+        const sampleSetId = sets.find(
+          (setId) =>
+            store.getCell("workoutSets", setId, "exerciseId") === exerciseId,
+        );
+        return {
+          id: exerciseId,
+          name:
+            (store.getCell("exercises", exerciseId, "name") as string) ||
+            (sampleSetId
+              ? (store.getCell(
+                  "workoutSets",
+                  sampleSetId,
+                  "exerciseName",
+                ) as string)
+              : "") ||
+            "Removed exercise",
+          type:
+            (store.getCell("exercises", exerciseId, "type") as string) ||
+            (sampleSetId
+              ? (store.getCell(
+                  "workoutSets",
+                  sampleSetId,
+                  "exerciseType",
+                ) as string)
+              : "") ||
+            "weighted",
+        };
+      });
 
       return {
         id,
@@ -151,6 +207,8 @@ export const useWorkoutById = (workoutId: string) => {
       reps: number;
       weight: number;
       duration: number;
+      exerciseName: string;
+      exerciseType: string;
     }[]
   >();
 
@@ -169,6 +227,10 @@ export const useWorkoutById = (workoutId: string) => {
       weight: (store.getCell("workoutSets", setId, "weight") as number) ?? 0,
       duration:
         (store.getCell("workoutSets", setId, "duration") as number) ?? 0,
+      exerciseName:
+        (store.getCell("workoutSets", setId, "exerciseName") as string) ?? "",
+      exerciseType:
+        (store.getCell("workoutSets", setId, "exerciseType") as string) ?? "",
     });
     byExercise.set(exerciseId, list);
   });
@@ -190,11 +252,19 @@ export const useWorkoutById = (workoutId: string) => {
             : best,
         null,
       );
+      const snapshotName = rawSets.find((set) => set.exerciseName)?.exerciseName;
+      const snapshotType = rawSets.find((set) => set.exerciseType)?.exerciseType;
 
       return {
         id: exerciseId,
-        name: store.getCell("exercises", exerciseId, "name") as string,
-        type: store.getCell("exercises", exerciseId, "type") as string,
+        name:
+          (store.getCell("exercises", exerciseId, "name") as string) ||
+          snapshotName ||
+          "Removed exercise",
+        type:
+          (store.getCell("exercises", exerciseId, "type") as string) ||
+          snapshotType ||
+          "weighted",
         order: (store.getCell("exercises", exerciseId, "order") as number) ?? 0,
         sets,
         setCount: sets.length,
@@ -209,8 +279,14 @@ export const useWorkoutById = (workoutId: string) => {
   return {
     id: workoutId,
     scheduleId,
-    scheduleName: store.getCell("schedules", scheduleId, "name") as string,
-    scheduleDay: store.getCell("schedules", scheduleId, "day") as string,
+    scheduleName:
+      (workout.scheduleName as string) ||
+      (store.getCell("schedules", scheduleId, "name") as string) ||
+      "Workout",
+    scheduleDay:
+      (workout.scheduleDay as string) ||
+      (store.getCell("schedules", scheduleId, "day") as string) ||
+      "",
     startedAt: workout.startedAt as number,
     finishedAt: workout.finishedAt as number,
     durationSeconds: workout.durationSeconds as number,

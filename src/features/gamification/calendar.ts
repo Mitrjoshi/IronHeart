@@ -12,6 +12,8 @@ export type Workout = {
   id: string;
   scheduleId: string;
   finishedAt: number;
+  scheduleName?: string;
+  scheduleDay?: string;
 };
 
 export type DayStatus =
@@ -53,16 +55,30 @@ export function getWorkoutCalendar(
   const lastFinish = new Map<string, number>();
   const scheduleById = new Map(schedules.map((s) => [s.id, s]));
 
+  // Preserve deleted routines as synthetic schedule slots when workouts still
+  // carry a schedule name/day snapshot.
+  for (const workout of completed) {
+    if (scheduleById.has(workout.scheduleId)) continue;
+    const day = String(workout.scheduleDay ?? "").toLowerCase();
+    if (!DAYS.includes(day as (typeof DAYS)[number])) continue;
+    scheduleById.set(workout.scheduleId, {
+      id: workout.scheduleId,
+      name: String(workout.scheduleName || "Workout"),
+      day,
+    });
+  }
+
   for (const workout of completed) {
     const date = localDay(workout.finishedAt);
     const dayWorkouts = workoutsByDay.get(date) ?? [];
     dayWorkouts.push(workout);
     workoutsByDay.set(date, dayWorkouts);
     lastFinish.set(workout.scheduleId, workout.finishedAt);
+    const schedule = scheduleById.get(workout.scheduleId);
+    const workoutDay = String(workout.scheduleDay ?? schedule?.day ?? "").toLowerCase();
     if (
       !firstMatchingDay.has(workout.scheduleId) &&
-      scheduleById.get(workout.scheduleId)?.day ===
-        DAYS[new Date(date).getDay()]
+      workoutDay === DAYS[new Date(date).getDay()]
     ) {
       firstMatchingDay.set(workout.scheduleId, date);
     }
@@ -70,8 +86,9 @@ export function getWorkoutCalendar(
 
   // Only the current weekday and creation date survive schedule edits. For
   // older plans without a creation date, don't assume earlier missed workouts.
+  // Deleted plans are inferred from their logged workout snapshots.
   const plansByWeekday = DAYS.map((weekday) =>
-    schedules
+    [...scheduleById.values()]
       .filter((schedule) => schedule.day === weekday)
       .map((schedule) => ({
         schedule,
@@ -110,7 +127,10 @@ export function getWorkoutCalendar(
       schedules: planned,
       workouts: logged.map((workout) => ({
         ...workout,
-        name: scheduleById.get(workout.scheduleId)?.name ?? "Workout",
+        name:
+          scheduleById.get(workout.scheduleId)?.name ||
+          workout.scheduleName ||
+          "Workout",
       })),
     };
   }

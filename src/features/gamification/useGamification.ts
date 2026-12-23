@@ -47,6 +47,8 @@ export function useGamification() {
     const workouts = Object.entries(workoutRows).map(([id, row]) => ({
       id,
       scheduleId: String(row.scheduleId ?? ""),
+      scheduleName: String(row.scheduleName ?? ""),
+      scheduleDay: String(row.scheduleDay ?? "").toLowerCase(),
       finishedAt: Number(row.finishedAt),
     }));
     const sets = Object.values(setRows).map((row) => ({
@@ -54,20 +56,40 @@ export function useGamification() {
       exerciseId: String(row.exerciseId ?? ""),
       reps: Number(row.reps ?? 0),
       weight: Number(row.weight ?? 0),
+      exerciseName: String(row.exerciseName ?? ""),
+      exerciseType:
+        row.exerciseType === "duration"
+          ? ("duration" as const)
+          : row.exerciseType === "bodyweight"
+            ? ("bodyweight" as const)
+            : row.exerciseType === "weighted"
+              ? ("weighted" as const)
+              : undefined,
     }));
     const exercises = new Map(
-      Object.entries(exerciseRows).map(([id, row]) => [
-        id,
-        {
-          name: String(row.name || "Exercise"),
-          type:
-            row.type === "duration"
-              ? ("duration" as const)
-              : row.type === "bodyweight"
-                ? ("bodyweight" as const)
-                : ("weighted" as const),
-        },
-      ]),
+      [
+        ...Object.entries(exerciseRows).map(([id, row]) => [
+          id,
+          {
+            name: String(row.name || "Exercise"),
+            type:
+              row.type === "duration"
+                ? ("duration" as const)
+                : row.type === "bodyweight"
+                  ? ("bodyweight" as const)
+                  : ("weighted" as const),
+          },
+        ] as const),
+        ...sets
+          .filter((set) => !exerciseRows[set.exerciseId] && set.exerciseName)
+          .map((set) => [
+            set.exerciseId,
+            {
+              name: set.exerciseName,
+              type: set.exerciseType ?? ("weighted" as const),
+            },
+          ] as const),
+      ],
     );
     // Read the clock when TinyBase changes as well as when the local date rolls over.
     return deriveGameProgress(
